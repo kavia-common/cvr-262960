@@ -120,6 +120,8 @@ int time_difference = 15000;
 #define AAC_HEADER_LENGTH 7
 #define CVR_THRESHHOLD_FRAMEDROP_AUDIOVIDEO 1000
 #define CVR_THRESHHOLD_FRAMEDROP_VIDEO 600
+#define CVR_THRESHHOLD_INVALIDMKV_AUDIOVIDEO 1000
+#define CVR_THRESHHOLD_INVALIDMKV_VIDEO 600
 #define CVR_STATUS_FILE "/tmp/.cvr_status"
 #define CVR_THRESHHOLD_COUNT  4
 #define NANO_MILLI_FACTOR 1000000
@@ -129,6 +131,7 @@ kvsUploadCallback* callbackObj;
 static map<uint64_t, std::string> clipmapwithtimecode;
 static map<std::string, std::chrono::system_clock::time_point> clipmapwithrealtime;
 static bool isstreamerror_reported = false;
+static STATUS ack_status = 0;
 typedef std::chrono::milliseconds ms;
 /************************************************* common api's start*****************************************/
 namespace com { namespace amazonaws { namespace kinesis { namespace video {
@@ -439,6 +442,7 @@ STATUS SampleStreamCallbackProvider::streamErrorReportHandler(UINT64 custom_data
     if (customDataObj->kinesis_video_stream != NULL) {
         LOG_ERROR("streamErrorReportHandler Error code : " <<  status_strstrm.str());
         isstreamerror_reported = true;
+        ack_status = status_code;
     }
     //callbackObj->onUploadError(customDataObj->clip_name, status_strstrm.str().c_str());
     RDK_LOG( RDK_LOG_DEBUG,"LOG.RDK.CVR","%s(%d): SampleStreamCallbackProvider::streamErrorReportHandler - Exit \n", __FILE__, __LINE__ );
@@ -1079,23 +1083,52 @@ int kvsUploadFrames(RDKC_FrameInfo frameData,char* filename, bool isEOF = false 
     uint64_t ftsmillis;
     int retstatus=0;
     size_t buffer_size=0;
+    static int invalid_mkvdata_count=0;
+    static int invalid_mkvdata_flag=0;
+
     if(false == isEOF) {
         if( isstreamerror_reported )
         {
+            if (ack_status == STATUS_ACK_ERR_INVALID_MKV_DATA) {
+                ack_status = ((STATUS) 0x00000000);
+                invalid_mkvdata_count++;
+            }
+            else {
+                invalid_mkvdata_count = 0;
+            }
+
             RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Recreating stream : isstreamerror reported as TRUE : %d \n", __FILE__, __LINE__, isstreamerror_reported);
             isstreamerror_reported = false;
             return 1;
         }
+        else {
+            invalid_mkvdata_count = 0;
+        }
 
-        if( frame_dropped_flag )
+        if( frame_dropped_flag  || invalid_mkvdata_flag)
         {
-            RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Resetting stream : consecutive video clips failing flag as TRUE : %d frame_dropped_count: %d \n", __FILE__, __LINE__, frame_dropped_flag,frame_dropped_count);
-            frame_dropped_flag = 0;
-            frame_dropped_count = 0;
+            if( frame_dropped_flag ) {
+                RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Resetting stream : consecutive video clips failing flag as TRUE : %d frame_dropped_count: %d \n", __FILE__, __LINE__, frame_dropped_flag,frame_dropped_count);
+                frame_dropped_flag = 0;
+                frame_dropped_count = 0;
+            }
+            else {
+                // invalid_mkvdata_flag
+                RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Resetting stream due to Invalid MKV data error \n", __FILE__, __LINE__);
+                invalid_mkvdata_flag = 0;
+                invalid_mkvdata_count = 0;
+            }
+
             bool status = reset_stream(&data);
             if ( false == status ) {
                 RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Error in resetting stream : stream recreation will happen\n", __FILE__, __LINE__);
-                return 1;
+
+                if ( frame_dropped_flag ) {
+                    return 1;
+                }
+                else { // invalid_mkvdata_flag
+                    return 2;
+                }
             }
         }
 
@@ -1280,9 +1313,15 @@ int kvsUploadFrames(RDKC_FrameInfo frameData,char* filename, bool isEOF = false 
         if(frame_dropped_count > CVR_THRESHHOLD_FRAMEDROP_AUDIOVIDEO) {
             frame_dropped_flag = 1;
         }
+        else if(invalid_mkvdata_count > CVR_THRESHHOLD_INVALIDMKV_AUDIOVIDEO) {
+            invalid_mkvdata_flag = 1;
+        }
     } else {
         if(frame_dropped_count > CVR_THRESHHOLD_FRAMEDROP_VIDEO) {
             frame_dropped_flag = 1;
+        }
+        else if(invalid_mkvdata_count > CVR_THRESHHOLD_INVALIDMKV_VIDEO) {
+            invalid_mkvdata_flag = 1;
         }
     }
     return retstatus;

@@ -784,10 +784,12 @@ void CVR::pushFramesToKVS() {
             // Capturing ts for monitoring hang
             lastUploadedFrame_ts = frameInfoTmp.frame_timestamp;
         }
-        else if (1 == ret_kvs) {
+        else if (1 == ret_kvs || 2 == ret_kvs) {
+            // ret_kvs = 2 - Indicates Invalid MKV data error: Recreating stream, b'cos a corrupted stream can cause this error
             iskvsStreamInitDone = false;
             RDK_LOG( RDK_LOG_DEBUG,"LOG.RDK.CVR","(%d): stream error in pushFrames\n", __LINE__);
-            if (topKvsUploadData.isEndofSegment) {
+            if (topKvsUploadData.isEndofSegment || 2 == ret_kvs) {
+                ret_kvs = 1;  // passing 1 to log, even if ret_kvs is 2
                 RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Recreating stream : isstreamerror reported as TRUE : %d \n", __FILE__, __LINE__, ret_kvs);
                 createkvsstream(( m_streamid & 0x0F ),1);
             }
