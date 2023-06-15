@@ -610,8 +610,10 @@ void CVR::push_KvsFrameInfo(kvsUploadData_t kvsFrameInfo) {
     uint32_t noOfSamples = 4;
     uint32_t sampleSet = KVSUPLOAD_Q_SIZE_LIMIT/noOfSamples;
 
+
+  // 16 seconds one segment , 1 second 16 frames . total 16*16 = 256
     // compare ts approx after every 280 frames
-    if ( counterForSample++ % sampleSet == 0 && 0 != lastUploadedFrame_ts ) {
+    if ( ++counterForSample % sampleSet == 0 && 0 != lastUploadedFrame_ts ) {
 
         // In case of End of segment, we ignore the current element
         // and to ensure following element is considered for ts comparision, we decrement the counter
@@ -630,7 +632,7 @@ void CVR::push_KvsFrameInfo(kvsUploadData_t kvsFrameInfo) {
                 }
             }
             else {
-                prevUploadedFrame_ts = tempFrame_ts;
+                prevUploadedFrame_ts = tempFrame_ts;// I uploaded time stamp
                 counterHang = 0;
                 counterForSample = 0;
             }
