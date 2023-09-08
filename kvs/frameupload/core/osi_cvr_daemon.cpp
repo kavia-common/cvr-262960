@@ -1229,6 +1229,11 @@ int CVR::cvr_close()
 		hwtimer_fd = -1;
 
         unlink(LOCK_FILENAME_CVR_DAEMON);
+
+        //free kvs stream
+        kvsStreamUnInit();
+        sleep(2);
+        RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR", "%s(%d): KVS Stream Close success\n", __FILE__, __LINE__);
         return 0;
 
 }

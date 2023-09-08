@@ -849,6 +849,15 @@ void kinesisVideoStreamUninitSync(CustomData *data)
     t2_event_d("KVS_INFO_StrmUnInit", 1);
 }
 
+
+//kvs video stream uninit
+void kvsStreamUnInit()
+{
+    RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d) : kvsStreamUnInit\n", __FILE__, __LINE__);
+    kinesisVideoStreamUninit(&data);
+    return;
+}
+
 //recreate stream
 static bool recreate_stream(CustomData *data)
 {

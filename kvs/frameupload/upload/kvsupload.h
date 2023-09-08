@@ -25,6 +25,8 @@
 
 int kvsInit(kvsUploadCallback* callback, int stream_id, uint64_t storageMem = 0);
 int kvsStreamInit(unsigned short& audioenabled, unsigned short& contentchangestatus);
+void kvsStreamUnInit();
+
 #ifdef _HAS_XSTREAM_
 int kvsUploadFrames(frameInfoH264 frameData, char* filename, bool isEOF = false );
 #else
