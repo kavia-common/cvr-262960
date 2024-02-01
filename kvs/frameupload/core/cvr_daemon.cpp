@@ -56,7 +56,6 @@ void CVR::onUploadSuccess(char* cvrRecName)
     RDK_LOG(RDK_LOG_DEBUG, "LOG.RDK.CVR", "%s(%d): kvs Upload Successful - %s\n", __FUNCTION__, __LINE__, cvrRecName);
     RDK_LOG(RDK_LOG_DEBUG, "LOG.RDK.CVR", "%s(%d): Notifying the upload status for the file %s\n",__FUNCTION__, __LINE__, cvrRecName);
     notify_smt_TN_uploadStatus(CVR_UPLOAD_OK, cvrRecName);
-    return;
 }
 
 void CVR::onUploadError(char* cvrRecName, const char* streamStatus)
@@ -64,7 +63,6 @@ void CVR::onUploadError(char* cvrRecName, const char* streamStatus)
     RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): kvs Upload Failed - %s\n", __FUNCTION__, __LINE__, cvrRecName);
     RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d):  kvsclip upload error %s, %s\n",__FILE__, __LINE__, cvrRecName, streamStatus);
     notify_smt_TN_uploadStatus(CVR_UPLOAD_FAIL, cvrRecName);
-    return;
 }
 
 /** @description: Constructor
@@ -124,7 +122,6 @@ void CVR::amba_hwtimer_exit(int fd)
 	if (fd >= 0) {
 		close(fd);
     	}
-	return;
 }
 
 /** @description: returns msec
@@ -189,7 +186,6 @@ void CVR::on_message_dyn_log(rtMessageHeader const* hdr, uint8_t const* buff, ui
                 rtMessage_Release(res);
         }
         rtMessage_Release(req);
-	return;
 }
 
 /** @description:Callback function for the message received
@@ -227,7 +223,6 @@ void CVR::on_message_smt_TN(rtMessageHeader const* hdr, uint8_t const* buff, uin
     }
 
     rtMessage_Release(req);
-    return;
 }
 
 /** @description:Callback function when the cvr configuration message is received
@@ -264,7 +259,6 @@ void CVR::on_message_cvrconf(rtMessageHeader const* hdr, uint8_t const* buff, ui
 	}
 
 	rtMessage_Release(req);
-	return;
 }
 
 /** @description: receive message
@@ -281,7 +275,6 @@ void CVR::receive_rtmessage()
 	    }
 	    usleep(10000);
     }
-    return;
 }
 #endif /* RTMSG */
 
@@ -496,7 +489,6 @@ void CVR::cvr_init_audio_stream()
             RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR", "%s(%d): init local stream for read audio frame success, cvr_flag: %d!\n", __FILE__, __LINE__, cvr_flag);
         }
     }
-    return;
 }
 
 /** @description: check cvr audio
@@ -547,7 +539,6 @@ void CVR::cvr_check_audio()
                         }
                 }
         }
-	return;
 }
 
 /** @description: Checks if the feature is enabled via RFC
@@ -596,7 +587,6 @@ int CVR::getCVRStreamId()
 void CVR::setCVRStreamId(int streamid)
 {
   m_streamid = streamid;
-  return;
 }
 
 /** @description: initialize cvr
@@ -717,7 +707,7 @@ int CVR::cvr_init(unsigned short isAudio,cvr_provision_info_t *pCloudRecorderInf
         RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVRUPLOAD","%s(%d): cvr init with epochtimestamp - %d\n", __FILE__, __LINE__, useEpochTimeStamp);
     }
 
-        return CVR_SUCCESS;
+   return CVR_SUCCESS;
 }
 
 /**
@@ -741,7 +731,6 @@ void CVR::notify_smt_TN_uploadStatus(cvr_upload_status status, char* upload_fnam
 	}
 	rtMessage_Release(msg);
 #endif
-	return;
 }
 
 void CVR::notify_smt_TN_clipStatus(cvr_clip_status_t status, const char* clip_name)
@@ -767,7 +756,6 @@ void CVR::notify_smt_TN_clipStatus(cvr_clip_status_t status, const char* clip_na
 	}
 	rtMessage_Release(msg);
 #endif /* CVR_PLATFORM_RPI */
-	return;
 }
 
 /** @description: creates kvs stream
@@ -1484,7 +1472,6 @@ void CVR::do_cvr(void * pCloudRecorderInfo)
 	}
     }
 #endif /* ENABLE_PIPEWIRE */
-    return;
 }
 
 /** @description: close cvr
@@ -1539,14 +1526,12 @@ void CVR::self_term(int sig)
 {
         CVR::term_flag = 1;
 //	RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Received signal SIGTER!!\n", __FILE__, __LINE__);
-        return;
 }
 
 volatile sig_atomic_t CVR::reload_cvr_flag = 0;
 void CVR::reload_config()
 {
         CVR::reload_cvr_flag = 1;
-	return;
 }
 
 /** @description: main

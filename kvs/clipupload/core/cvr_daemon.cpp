@@ -140,7 +140,6 @@ void CVR::amba_hwtimer_exit(int fd)
 	if (fd >= 0) {
 		close(fd);
     	}
-	return;
 }
 
 /** @description: returns msec
@@ -179,7 +178,6 @@ void CVR::push_msg(vai_result_t vai_result_recved_rtmsg)
 
     rtmessageCVRQ.push(vai_result_recved_rtmsg);
     lock.unlock();
-    return;
 }
 
 /** @description: pop message from queue
@@ -199,7 +197,6 @@ void CVR::pop_msg(vai_result_t *vai_result_recved_rtmsg)
         else {
             usleep(100);
         }
-	return;
 }
 
 /** @description:Callback function for the message received
@@ -244,7 +241,6 @@ void CVR::on_message_dyn_log(rtMessageHeader const* hdr, uint8_t const* buff, ui
                 rtMessage_Release(res);
         }
         rtMessage_Release(req);
-	return;
 }
 
 /** @description:Callback function when the cvrStats configuration message is received
@@ -281,7 +277,6 @@ void CVR::on_message_cvrStats(rtMessageHeader const* hdr, uint8_t const* buff, u
 	}
 	
 	rtMessage_Release(req);
-	return;
 }
 
 /** @description:Callback function for the message received
@@ -317,7 +312,6 @@ void CVR::on_message_smt_TN(rtMessageHeader const* hdr, uint8_t const* buff, uin
         }
 
         rtMessage_Release(req);
-	return;
 }
 
 /** @description: convert iObject to th_Object
@@ -425,7 +419,6 @@ void CVR::on_message_cvr(rtMessageHeader const* hdr, uint8_t const* buff, uint32
 	RDK_LOG( RDK_LOG_DEBUG1,"LOG.RDK.CVR","%s(%d): timestamp: %llu, od_event_type = %lu, motion_level_raw = %f curr_time: %llu\n", __FILE__, __LINE__,(unsigned long long)vai_result_recved_rtmsg.timestamp, (unsigned long)vai_result_recved_rtmsg.event_type, vai_result_recved_rtmsg.motion_level_raw, vai_result_recved_rtmsg.curr_time);
 
 	push_msg(vai_result_recved_rtmsg);
-	return;
 }
 
 /** @description: receive message
@@ -442,7 +435,6 @@ void CVR::receive_rtmessage()
 	    }
 	    usleep(10000);
     }
-    return;
 }
 
 #endif
@@ -502,7 +494,6 @@ int CVR::stringify_od_frame_data()
 	str_od_data[strlen(str_od_data)-1 ] = '\0';
 
 	//RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): top 5 frames: %s\n", __FILE__, __LINE__, str_od_data);
-	return 0;
 }
 
 /** @description: sort od frame data.
@@ -527,7 +518,6 @@ void CVR::sort_od_frame_data()
                         }
                 }
         }
-	return;
 }
 
 /** @description: pop od frame data from stack.
@@ -546,7 +536,6 @@ void CVR::pop_od_frame_data(int *top)
 		od_frames[*top] = {0};
         	*top = *top - 1;
     	}
-	return;
 }	
 
 /** @description: push od frame data to stack.
@@ -577,7 +566,6 @@ int CVR::push_od_frame_data(int *top, float *low_bound_motion_score, float curr_
                 *l_top = *l_top + 1;
 		memcpy(&od_frames[*l_top], vai_res, sizeof(vai_result_t));
         }
-	return 0;
 }	
 
 /** @description: reset od frame data.
@@ -592,7 +580,6 @@ int CVR::reset_od_frame_data()
 	memset(va_engine_version, 0, sizeof(char) * 10);
 	memset(od_frames, 0, sizeof(vai_result_t)*OD_FRAMES_MAX);
 	memset(str_od_data, 0, sizeof(char)*STR_OD_DATA_MAX_LEN);
-	return 0;
 }
 
 /** @description: update od frame data in stack.
@@ -615,7 +602,6 @@ int CVR::update_od_frame_data(vai_result_t *vai_recvd_res)
                 push_od_frame_data(&top, &low_bound_motion_score, curr_motion_score, vai_recvd_res);
                 sort_od_frame_data();
         }
-	return 0;
 }
 
 
@@ -1119,7 +1105,6 @@ void CVR::cvr_init_audio_stream()
             RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR", "%s(%d): init local stream for read audio frame success, cvr_flag: %d!\n", __FILE__, __LINE__, cvr_flag);
         }
     }
-    return;
 }
 
 /** @description: check cvr audio
@@ -1170,7 +1155,6 @@ void CVR::cvr_check_audio()
                         }
                 }
         }
-	return;
 }
 
 /** @description: Checks if the feature is enabled via RFC
@@ -1219,7 +1203,6 @@ int CVR::getCVRStreamId()
 void CVR::setCVRStreamId(int streamid)
 {
   m_streamid = streamid;
-  return;
 }
 
 
@@ -1339,7 +1322,6 @@ int CVR::cvr_init(int argc, char **argv,cvr_provision_info_t *pCloudRecorderInfo
 
         /* Permanently enabling audio in the device */
         cvr_enable_audio(true);
-	return CVR_SUCCESS;
 }
 
 void CVR::notify_smt_TN(cvr_clip_status_t status, const char* clip_name, unsigned int event_ts = DEFAULT_EVT_TSTAMP)
@@ -1372,7 +1354,6 @@ void CVR::notify_smt_TN(cvr_clip_status_t status, const char* clip_name, unsigne
         	RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d) Error sending msg via rtmessage\n", __FILE__,__LINE__);
     	}
     	rtMessage_Release(msg);
-	return;
 }
 
 /** @description: do cvr process
@@ -2072,7 +2053,6 @@ void CVR::do_cvr(void * pCloudRecorderInfo)
 			unlink(m_fpath);
 		}
 	}
-	return;
 
 }
 
@@ -2127,7 +2107,6 @@ void CVR::self_term(int sig)
 {
         CVR::term_flag = 1;
 //	RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Received signal SIGTER!!\n", __FILE__, __LINE__);
-        return;
 }
 
 volatile sig_atomic_t CVR::reload_cvr_flag = 0;
@@ -2135,7 +2114,6 @@ void CVR::reload_config(int dummy)
 {
         CVR::reload_cvr_flag = 1;
         CVR::reload_cvr_config = 1;
-	return;
 }
 #endif /* CVR_PLATFORM_RPI */
 

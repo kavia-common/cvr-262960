@@ -296,7 +296,6 @@ class SampleCredentialProvider : public StaticCredentialProvider {
     auto expiration_seconds = now_time + ROTATION_PERIOD;
     credentials.setExpiration(std::chrono::seconds(expiration_seconds.count()));
     RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): New credentials expiration is %u\n", __FILE__, __LINE__, credentials.getExpiration().count());
-    return;
   }
 };
 
@@ -664,7 +663,6 @@ static void setKVSTags(std::map<string, string> &tagsmap) {
   sprintf(tag_name, "RDKC_VERSION");
   sprintf(tag_val, "%s", version_num);
   tagsmap.emplace(std::make_pair(tag_name, tag_val));
-  return;
 }
 
 //kinesis producer init
@@ -752,7 +750,6 @@ static void kinesisVideoInit(CustomData *data)
             move(cachingEndpointOnlyCallbackProvider));
 
     LOG_INFO("Kinesis Video Streams Client is ready");
-    return;
 }
 
 //kinesis stream init
@@ -820,7 +817,6 @@ static void kinesisVideoStreamInit(CustomData *data)
 	}
 
 	RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Stream %s is ready\n", __FILE__, __LINE__, data->stream_name );
-	return;
 }
 
 //kvs video stream uninit
@@ -835,7 +831,6 @@ void kinesisVideoStreamUninit(CustomData *data)
         data->kinesis_video_stream = NULL;
     }
     RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d) : kvs stream uninit done\n", __FILE__, __LINE__);
-    return;
 }
 
 void kinesisVideoStreamUninitSync(CustomData *data)
@@ -849,7 +844,6 @@ void kinesisVideoStreamUninitSync(CustomData *data)
         data->kinesis_video_stream = NULL;
     }
     RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d) : kvs stream uninit done\n", __FILE__, __LINE__);
-    return;
 }
 
 //recreate stream
@@ -979,7 +973,6 @@ void create_kinesis_video_frame(Frame *frame, const nanoseconds &pts, const nano
     frame->size = static_cast<UINT32>(len);
     frame->frameData = reinterpret_cast<PBYTE>(parsedframedata);
     frame->trackId = track_Id;
-    return;
 
 }
 
