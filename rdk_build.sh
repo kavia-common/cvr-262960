@@ -57,8 +57,6 @@ fi
 export PLATFORM_SDK=${RDK_TOOLCHAIN_PATH}
 export FSROOT=$RDK_FSROOT_PATH
 
-export KVS_FRAMEUPLOAD=yes
-
 if [ "$XCAM_MODEL" == "SCHC2" ] || [ "$XCAM_MODEL" == "XHB1" ] || [ "$XCAM_MODEL" == "XHC3" ]; then
     echo "Enable xStreamer by default for xCam2 and DBC"
     export ENABLE_XSTREAMER=true
@@ -96,9 +94,10 @@ function clean()
     make clean
     make uninstall
 
-    cd $RDK_SOURCE_PATH/kvs
+    cd $RDK_SOURCE_PATH/viper
     make clean
     make uninstall
+
 
 }
 
@@ -110,15 +109,14 @@ function build()
     echo "RDK_SOURCE_PATH :::::: $RDK_SOURCE_PATH"
     make all
 
-    echo "CVR build is done"
-
-    echo "Building kvs application"
-    cd $RDK_SOURCE_PATH/kvs
+    echo "Building viper application"
+    cd $RDK_SOURCE_PATH/viper
     make all
 
-    echo "KVS build is done"
-    echo "Starting install... $RDK_COMPONENT_NAME"
+    echo "viper build is done"
+    echo "Starting install for cvr ... $RDK_COMPONENT_NAME"
     install
+
 }
 
 # This Function peforms the rebuild to generate the webrtc.node
@@ -126,7 +124,7 @@ function rebuild()
 {
     clean
     build
-    cd $RDK_SOURCE_PATH/kvs
+    cd $RDK_SOURCE_PATH/viper
     clean
     build
 }
@@ -140,23 +138,17 @@ function install()
    
     make install
 
-    cd $RDK_SOURCE_PATH/kvs
+    cd $RDK_SOURCE_PATH/viper
 
     make install
 
-    if [ -f $RDK_SOURCE_PATH/kvs/clipupload/upload/kvs_log_configuration ] ; then
+    if [ -f $RDK_SOURCE_PATH/viper/src/KVS/kvs_log_configuration ] ; then
         echo "Installing amazon-kinesis-video-streams-producer-sdk log configuration"
-        cp -vf $RDK_SOURCE_PATH/kvs/clipupload/upload/kvs_log_configuration $RDK_FSROOT_PATH/etc
+        cp -vf $RDK_SOURCE_PATH/viper/src/KVS/kvs_log_configuration $RDK_FSROOT_PATH/etc
     fi
- 
     echo "CVR Installation is done"
 }
 
-function setHydra()
-{
-    echo "setHydra - Disable xStreamer"
-    export ENABLE_XSTREAMER=false
-}
 
 # run the logic
 #these args are what left untouched after parse_args
@@ -165,7 +157,6 @@ HIT=false
 for i in "$@"; do
     echo "$i"
     case $i in
-        enableHydra)  HIT=true; setHydra ;;
         configure)  HIT=true; configure ;;
         clean)      HIT=true; clean ;;
         build)      HIT=true; build ;;

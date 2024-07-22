@@ -16,16 +16,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 ##########################################################################
-ifneq ($(XCAM_MODEL), XHB1)
-ifneq ($(XCAM_MODEL), XHC3)
-SUBDIRS += legacy/upload
-SUBDIRS += legacy/core
-SUBDIRS += polling
-endif
-endif
-ifneq ($(XCAM_MODEL), SCHC2)
-#SUBDIRS += samples
-endif
 all:
 	@for i in `echo $(SUBDIRS)`; do \
 		$(MAKE) -C $$i $@ || exit 1; \

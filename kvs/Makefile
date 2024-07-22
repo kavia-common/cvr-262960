@@ -16,14 +16,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 ##########################################################################
-ifneq ($(XCAM_MODEL), XHB1)
-ifneq ($(XCAM_MODEL), XHC3)
-SUBDIRS += clipupload/upload
-SUBDIRS += clipupload/core
-endif
-endif
 SUBDIRS += frameupload
-SUBDIRS += framethreadupload
 all:
 	@for i in `echo $(SUBDIRS)`; do \
 		$(MAKE) -C $$i $@ || exit 1; \

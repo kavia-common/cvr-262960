@@ -1,0 +1,16 @@
+# Install packages 
+npm install express multer
+
+#Run server
+node server.js
+
+#server runs on <localip>:3000
+
+#Plyback on browser using below command
+<localip>:3000
+
+#generate hls playlist using below command
+<localip>:3000/createplaylist
+
+#see the list of mp4 files uploaded
+<localip>:3000/files
