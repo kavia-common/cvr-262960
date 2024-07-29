@@ -40,6 +40,15 @@ bool CvrManager::ms_rtmessageCVRThreadExit = false;
 rtConnection CvrManager::ms_connectionRecv;
 rtConnection CvrManager::ms_connectionSend;
 
+//Api to remove .mp4 extension from the clip name
+static std::string getClipName(const std::string& clipPath)
+{
+    std::size_t lastSlash = clipPath.find_last_of("/\\");
+    std::size_t lastDot = clipPath.find_last_of('.');
+    std::string clipName = clipPath.substr(lastSlash + 1, lastDot - lastSlash - 1);
+    return clipName;
+}
+
 // Main Manager class coordinating the flow
 CvrManager::CvrManager( const _InitConfig initConfig) :
             m_initConfig(initConfig),
@@ -349,7 +358,7 @@ void CvrManager::Start() {
                 RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Reload viper conf is successful!\n", __FUNCTION__, __LINE__);
                 if ( m_isviperenabled != prevviperstatus ) {
                     RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): closing cvr as viper status changed from %d to %d !\n", __FUNCTION__, __LINE__,prevviperstatus, m_isviperenabled);
-                    break;
+                    exit(1);
                 }
                 if(m_isviperenabled) {
                     RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d):  prevviperstatus : %d and  m_isviperenabled : %d !\n", __FUNCTION__, __LINE__,prevviperstatus, m_isviperenabled);
@@ -403,13 +412,14 @@ void CvrManager::receive_rtmessage() {
 }
 
 void CvrManager::onUploadResult(const std::string& cvrRecName, uploadStatus uploadstatus) {
-    RDK_LOG(RDK_LOG_DEBUG, "LOG.RDK.CVR", "%s(%d): Notifying the upload status for the file %s\n",__FUNCTION__, __LINE__, cvrRecName.c_str());
+    std::string clipName = getClipName(cvrRecName);
+    RDK_LOG(RDK_LOG_DEBUG, "LOG.RDK.CVR", "%s(%d): Notifying the upload status for the file %s is %s\n",__FUNCTION__, __LINE__, cvrRecName.c_str(),clipName.c_str());
     if ( uploadstatus == uploadStatus::UPLOAD_SUCCESS ) {
-        RDK_LOG(RDK_LOG_DEBUG, "LOG.RDK.CVR", "%s(%d): clip Upload Successful - %s\n", __FUNCTION__, __LINE__, cvrRecName.c_str());
-        notify_smt_TN_uploadStatus(ClipUploadStatus::CVR_UPLOAD_OK, cvrRecName.c_str());
+        RDK_LOG(RDK_LOG_DEBUG, "LOG.RDK.CVR", "%s(%d): clip Upload Successful - %s\n", __FUNCTION__, __LINE__, clipName.c_str());
+        notify_smt_TN_uploadStatus(ClipUploadStatus::CVR_UPLOAD_OK, clipName.c_str());
     } else if ( uploadstatus == uploadStatus::UPLOAD_FAILURE ) {
-        RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): clip Upload Failed - %s\n", __FUNCTION__, __LINE__, cvrRecName.c_str());
-        notify_smt_TN_uploadStatus(ClipUploadStatus::CVR_UPLOAD_FAIL, cvrRecName.c_str());
+        RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): clip Upload Failed - %s\n", __FUNCTION__, __LINE__, clipName.c_str());
+        notify_smt_TN_uploadStatus(ClipUploadStatus::CVR_UPLOAD_FAIL, clipName.c_str());
     }
 
     //remove uploaded file from filesystem

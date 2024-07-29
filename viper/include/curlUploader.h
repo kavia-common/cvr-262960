@@ -28,8 +28,10 @@
 constexpr const char* DEFAULT_UPLOAD_SERVER = "http://test.com/upload";
 constexpr const char* DEFAULT_UPLOAD_TOKEN = "testToken";
 constexpr uint32_t DEFAULT_DNS_CACHE_TIMEOUT = 60;
-constexpr uint32_t DEFAULT_CONNECT_TIMEOUT = 10;
-constexpr uint32_t DEFAULT_TIMEOUT = 30;
+constexpr uint32_t DEFAULT_CONNECT_TIMEOUT = 5;
+constexpr uint32_t DEFAULT_TIMEOUT = 10;
+constexpr long HTTPSTATUS_OK = 200;
+constexpr long HTTPSTATUS_REDIRECT = 300;
 
 class curlUploader {
 public:

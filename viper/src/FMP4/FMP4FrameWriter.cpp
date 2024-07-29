@@ -165,7 +165,7 @@ void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame 
         }
 
         // Set log level to AV_LOG_TRACE
-        //av_log_set_level(AV_LOG_TRACE);
+        av_log_set_level(AV_LOG_ERROR);
 
         // Add H.264 video stream
         m_videoStream = addStream(AV_CODEC_ID_H264, m_fps);

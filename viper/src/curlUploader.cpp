@@ -57,10 +57,12 @@ void curlUploader::setAuth(const std::string& authToken) {
 uploadStatus curlUploader::uploadFile(const std::string& fileName) {
     RDK_LOG( RDK_LOG_DEBUG,"LOG.RDK.CVR","%s(%d): upload started for %s\n", __FUNCTION__, __LINE__,fileName.c_str());
     char writeBuffer[256];
+    uploadStatus status = uploadStatus::UPLOAD_FAILURE;
+
 
     if (!m_curlHandle) {
         RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): invalid m_curlHandle \n", __FUNCTION__, __LINE__);
-        return;
+        return status;
     }
 
     if (m_curlHandle) {
@@ -72,21 +74,21 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
         //curl_formadd(&formpost, &lastptr, CURLFORM_COPYNAME, "file", CURLFORM_FILE, fileName.c_str(), CURLFORM_END);
         curl_easy_setopt(m_curlHandle, CURLOPT_DNS_CACHE_TIMEOUT, DEFAULT_DNS_CACHE_TIMEOUT);
         curl_easy_setopt(m_curlHandle, CURLOPT_CONNECTTIMEOUT, DEFAULT_CONNECT_TIMEOUT);
-        curl_easy_setopt(m_curlHandle, CURLOPT_TIMEOUT, DEFAULT_CONNECT_TIMEOUT);
+        curl_easy_setopt(m_curlHandle, CURLOPT_TIMEOUT, DEFAULT_TIMEOUT);
         curl_easy_setopt(m_curlHandle, CURLOPT_FOLLOWLOCATION, 1L);
         curl_easy_setopt(m_curlHandle, CURLOPT_POSTREDIR, CURL_REDIR_POST_ALL);
         curl_easy_setopt(m_curlHandle, CURLOPT_URL, m_endpoint.c_str());
 
         headerlist = curl_slist_append(headerlist, buf);
         if (headerlist == NULL) {
-            return ;
+            return status;
         }
 
         /* Add auth header */
         headerlist = curl_slist_append(headerlist, m_auth.c_str());
         if (headerlist == NULL) {
             RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Error in adding auth header\n", __FUNCTION__, __LINE__);
-            return ;
+            return status;
         }
 
         curl_easy_setopt(m_curlHandle, CURLOPT_HTTPHEADER, headerlist);
@@ -103,11 +105,34 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
         curl_easy_setopt(m_curlHandle, CURLOPT_SSL_VERIFYPEER, 1L);
         curl_easy_setopt(m_curlHandle, CURLOPT_SSL_VERIFYHOST, 2L);
 
-        int res = curl_easy_perform(m_curlHandle);
-        // log line kept as kvs for tracking same telemetry markers as kvs clip upload
-        const char* errorStr = curl_easy_strerror(static_cast<CURLcode>(res));
-        RDK_LOG(RDK_LOG_INFO, "LOG.RDK.CVR", "%s(%d): curl upload status: %d (%s) %s\n", __FUNCTION__, __LINE__, res, errorStr, fileName.c_str());
-        t2_event_s("ClipULstatus_split", "curl upload status:");
+        int32_t retryCount = 0;
+        int32_t MAX_RETRY_COUNT = 2;
+        CURLcode res = CURLE_OK;
+        do {
+            res = curl_easy_perform(m_curlHandle);
+            if (res != CURLE_OK) {
+                retryCount++;
+                if(retryCount == MAX_RETRY_COUNT-1) {
+                    RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): curl upload status: %d (%s) \n", __FUNCTION__, __LINE__, res, curl_easy_strerror(res));
+                    t2_event_s("ClipULstatus_split", "curl upload status:");
+                }
+            } else {
+                RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): curl upload status: %d (%s) \n", __FUNCTION__, __LINE__, res, curl_easy_strerror(res));
+                t2_event_s("ClipULstatus_split", "curl upload status:");
+                long httpCode = 0;
+                curl_easy_getinfo(m_curlHandle, CURLINFO_RESPONSE_CODE, &httpCode);
+                if ( httpCode >= HTTPSTATUS_OK && httpCode < HTTPSTATUS_REDIRECT ) {
+                    break;
+                } else {
+                    retryCount++;
+                    if(retryCount == MAX_RETRY_COUNT-1) {
+                        RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): http upload status: %ld \n", __FUNCTION__, __LINE__, httpCode);
+                        t2_event_s("ClipULhttpstatus_split", "http upload status:");
+                    }
+                    res = CURLE_FAILED_INIT;
+                }
+            }
+        } while (res != CURLE_OK && retryCount < MAX_RETRY_COUNT);
 
         if (res != CURLE_OK) {
             RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): kvsclip upload unsuccessful %s\n",__FUNCTION__, __LINE__,fileName.c_str());
@@ -120,8 +145,6 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
         //curl_formfree(formpost);
         curl_mime_free(mime);
         curl_slist_free_all(headerlist);
-
-        uploadStatus status;
 
         if (res == CURLE_OK) {
             status = uploadStatus::UPLOAD_SUCCESS ;
