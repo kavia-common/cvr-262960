@@ -201,6 +201,9 @@ void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame 
         // set custom PRTF metadata on the video stream
         av_dict_set(&m_opts, "write_prft", "+wallclock", 0);
 
+        //disable edit box for fixing ios native playback
+        av_dict_set(&m_opts, "use_editlist", "0", 0);
+
         // set movie flags
         av_dict_set(&m_opts, "movflags", "+frag_keyframe+default_base_moof+delay_moov", 0);
 
