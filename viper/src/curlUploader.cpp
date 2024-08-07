@@ -113,11 +113,11 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
             if (res != CURLE_OK) {
                 retryCount++;
                 if(retryCount == MAX_RETRY_COUNT-1) {
-                    RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): curl upload status: %d (%s) \n", __FUNCTION__, __LINE__, res, curl_easy_strerror(res));
+                    RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): curl upload status: %d (%s) %s\n", __FUNCTION__, __LINE__, res, curl_easy_strerror(res), fileName.c_str());
                     t2_event_s("ClipULstatus_split", "curl upload status:");
                 }
             } else {
-                RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): curl upload status: %d (%s) \n", __FUNCTION__, __LINE__, res, curl_easy_strerror(res));
+                RDK_LOG(RDK_LOG_INFO, "LOG.RDK.CVR", "%s(%d): curl upload status: %d (%s) %s\n", __FUNCTION__, __LINE__, res, curl_easy_strerror(res), fileName.c_str());
                 t2_event_s("ClipULstatus_split", "curl upload status:");
                 long httpCode = 0;
                 curl_easy_getinfo(m_curlHandle, CURLINFO_RESPONSE_CODE, &httpCode);
