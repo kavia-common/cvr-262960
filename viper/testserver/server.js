@@ -14,6 +14,8 @@ var credentials = {key: privateKey, cert: certificate};
 const express = require('express');
 
 const app = express();
+app.disable('x-powered-by');
+
 const httpsport = 3000;
 const host = '0.0.0.0';
 
@@ -33,7 +35,8 @@ const storage = multer.diskStorage({
 const upload = multer({ 
   storage: storage,
   limits: {
-    fileSize: 10 * 1024 * 1024 // Limit file size to 10MB (adjust as needed)
+    fileSize: 10 * 1024 * 1024, // Limit file size to 10MB
+    fields: 10 // Limit the number of non-file fields to 10
   }
 });
 
@@ -43,7 +46,7 @@ app.get('/', (req, res) => {
 });
 
 // Handle file upload
-app.post('/upload', upload.single('file'), (req, res) => {
+app.post('/upload', upload.array('file',10), (req, res) => {
   if(!req.file) {
     return res.status(400).send('No file uplaoded');
   }
