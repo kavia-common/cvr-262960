@@ -47,7 +47,7 @@ public:
     //IFrameProcessor api's
     FMP4FrameProcessor(const _InitConfig& initConfig);
     void InitFrameProcessor(const frameConfig& frameConfig)  override;
-    void ProcessFrame(const EncodedFrame&& frame) override;
+    FrameProcessingError ProcessFrame(const EncodedFrame&& frame) override;
     void toggleAudio(audioStatus val) override;
     void updateFrameProcessorConfig(const _InitConfig& initConfig) override;
     void SetClipUploadStatusCallback(ICvrUploadStatusCallback* clipUploadStatusCallback) override;

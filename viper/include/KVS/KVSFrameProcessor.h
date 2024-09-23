@@ -132,7 +132,7 @@ class KVSFrameProcessor : public IFrameProcessor {
 public:
     KVSFrameProcessor();
     void InitFrameProcessor(const frameConfig& frameConfig) override ;
-    void ProcessFrame(const EncodedFrame&& frame) override ;
+    FrameProcessingError ProcessFrame(const EncodedFrame&& frame) override ;
     void updateFrameProcessorConfig(const _InitConfig& initConfig) override ;
     //void SetClipAvailabeCallback(ICvrClipAvailableCallback* frameAvailabecallback) ;
     void SetClipUploadStatusCallback(ICvrUploadStatusCallback* clipUploadStatusCallback) override;

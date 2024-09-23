@@ -47,7 +47,7 @@ public:
     ~FMP4FrameWriter();
     //override api's
     void initWriter( const frameConfig& frameConfig ) override;
-    void writeFrameToContainer( const EncodedFrame&& encodedFrame ) override ;
+    FrameWriterError writeFrameToContainer( const EncodedFrame&& encodedFrame ) override ;
     void toggleAudio(audioStatus val) override;
 
     //callback api's
@@ -76,6 +76,6 @@ private :
     AVBitStreamFilter* m_bsf;
     AVBSFContext* m_bsfContext;
     AVStream* addStream(AVCodecID codecId, uint32_t timeBaseNum);
-    void writeFrame(AVPacket* packet);
+    FrameWriterError writeFrame(AVPacket* packet);
     void finalize();
 };

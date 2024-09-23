@@ -503,7 +503,7 @@ void CvrManager::on_message_cvrconf(rtMessageHeader const* hdr, uint8_t const* b
 
 	RDK_LOG(RDK_LOG_INFO,"LOG.RDK.CVR","(%s):%d status:%s, config:%s\n", __FUNCTION__, __LINE__, status,config);
 
-	if( (!strcmp(status, "refresh")) && (!strcmp(config, VIPER_CONFIG_FILE)) ) {
+	if( (!strcmp(status, "refresh")) && ( (!strcmp(config, VIPER_CONFIG_FILE)) || (!strcmp(config, CLOUDRECORDER_CONFIG_FILE)) ) ) {
             m_reloadCVRFlag = 1;
 	}
 

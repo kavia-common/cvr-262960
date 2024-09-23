@@ -130,21 +130,35 @@ void FMP4FrameWriter:: initWriter(const frameConfig& frameConfig ) {
     t2_event_s("Audiostatus_split", "frame write audio status is:");
 }
 
-void FMP4FrameWriter::writeFrame(AVPacket* packet) {
-    int ret = av_interleaved_write_frame(m_formatContext, packet);
-    if ( ret < 0 ) {
-            char errorBuffer[AV_ERROR_MAX_STRING_SIZE];
-            av_make_error_string(errorBuffer, sizeof(errorBuffer), ret);
-            RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Error writing frame %s \n", __FUNCTION__,__LINE__,errorBuffer);
-            exit(1);
+FrameWriterError FMP4FrameWriter::writeFrame(AVPacket* packet) {
+    FrameWriterError ret = FrameWriterError::None;
+    // Dump packet details
+    RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d):  Packet details:\n", __FUNCTION__,__LINE__);
+    RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d):  Stream Index: %d\n", __FUNCTION__,__LINE__, packet->stream_index);
+    RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d):  PTS: %lld\n", __FUNCTION__,__LINE__, packet->pts);
+    RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d):  DTS: %lld\n", __FUNCTION__,__LINE__, packet->dts);
+    RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d):  Duration: %lld\n", __FUNCTION__,__LINE__, packet->duration);
+    RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d):  Size: %d\n", __FUNCTION__,__LINE__,packet->size);
+    RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d):  Flags: %d\n", __FUNCTION__,__LINE__, packet->flags);
+    RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d):  Pos: %d\n", __FUNCTION__,__LINE__, packet->pos);
+    int avret = av_interleaved_write_frame(m_formatContext, packet);
+    if ( avret < 0 ) {
+        char errorBuffer[AV_ERROR_MAX_STRING_SIZE];
+        av_make_error_string(errorBuffer, sizeof(errorBuffer), avret);
+        RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Error writing frame %s \n", __FUNCTION__,__LINE__,errorBuffer);
+        ret = FrameWriterError::InvalidFrame;
+    } else {
+        RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d): Frame has been written \n", __FUNCTION__,__LINE__);
     }
+
     av_packet_unref(packet);
     RDK_LOG( RDK_LOG_TRACE1,"LOG.RDK.CVR","%s(%d): Frame has been written \n", __FUNCTION__,__LINE__);
     //av_packet_free(&packet);
+    return ret;
 }
 
-void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame ) {
-
+FrameWriterError FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame ) {
+    FrameWriterError ret = FrameWriterError::None;
     if(false == m_isWriterInitailized) {
         // Format the path using the stream
         std::ostringstream osmfp4path;
@@ -161,7 +175,7 @@ void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame 
         // Open output file
         if (avformat_alloc_output_context2(&m_formatContext, nullptr, "mp4", m_filePath.c_str()) < 0) {
             RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Error allocating output format context \n", __FUNCTION__,__LINE__);
-            return false;
+            return FrameWriterError::AVOFCMemoryError;
         }
 
         // Set log level to AV_LOG_TRACE
@@ -175,11 +189,13 @@ void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame 
             m_bsf = av_bsf_get_by_name("aac_adtstoasc");
             if (!m_bsf) {
                 RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): Could not find aac_adtstoasc bitstream filter \n", __FUNCTION__,__LINE__);
+                return FrameWriterError::AVAudioFilterNotFoundError;
             }
 
             // Initialize the bitstream filter context
             if (av_bsf_alloc(m_bsf, &m_bsfContext) < 0) {
                 RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): Could not allocate aac_adtstoasc bitstream filter context \n", __FUNCTION__,__LINE__);
+                return FrameWriterError::AVAudioFilterAllocationError;
             }
 
             // Add AAC audio stream
@@ -190,7 +206,7 @@ void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame 
         if (avio_open(&m_formatContext->pb, m_filePath.c_str(), AVIO_FLAG_WRITE) < 0) {
             RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Error opening output file \n", __FUNCTION__,__LINE__);
             t2_event_d("CVR_ERR_AVIOOpenFail", 1);
-            return false;
+            return FrameWriterError::AVFileOpenError;
         }
         else {
             RDK_LOG(RDK_LOG_INFO, "LOG.RDK.CVR", "%s(%d): kvs clip to server : %s \n", __FUNCTION__, __LINE__, encodedFrame.clipName.c_str());
@@ -211,7 +227,7 @@ void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame 
         if (avformat_write_header(m_formatContext, &m_opts) < 0) {
             RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Error writing header \n", __FUNCTION__,__LINE__);
             t2_event_d("CVR_ERR_WriteHeaderFail", 1);
-            return false;
+            return FrameWriterError::AVHeaderWriteError;
         }
         m_isWriterInitailized = true;
     }
@@ -224,7 +240,7 @@ void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame 
         RDK_LOG(RDK_LOG_INFO, "LOG.RDK.CVR", "%s(%d): %s kvs clip size:%d\n", __FUNCTION__, __LINE__, encodedFrame.clipName.c_str(), m_clipSize);
         t2_event_s("KVSClipSize_split", "kvs clip size:");
         m_clipSize = 0;
-        return;
+        return FrameWriterError::None;
     }
     
     m_clipSize += encodedFrame.frame->frameSize;
@@ -244,12 +260,15 @@ void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame 
         // Apply the bitstream filter to each packet
         if (av_bsf_send_packet(m_bsfContext, &audioPacket) < 0) {
             RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): Failed to send packet to aac_adtstoasc bitstream filter\n", __FUNCTION__, __LINE__);
-            return;
+            return FrameWriterError::AVAudioFilterSendError; 
         }
 
         // The packet has been filtered and can be written to the output file
         while (av_bsf_receive_packet(m_bsfContext, &audioPacket) == 0) {
-            writeFrame(&audioPacket);
+            ret = writeFrame(&audioPacket);
+            if ( ret != FrameWriterError::None ) {
+                return ret;
+            }
         }
     }
     else {
@@ -270,8 +289,12 @@ void FMP4FrameWriter:: writeFrameToContainer( const EncodedFrame&& encodedFrame 
         //videoPacket.pts = std::floor(encodedFrame.videoframeNumber * m_time_base / 10);
         videoPacket.pts = encodedFrame.frameArmPTS;        
         videoPacket.dts = videoPacket.pts;
-        writeFrame(&videoPacket);
+        ret = writeFrame(&videoPacket);
+        if ( ret != FrameWriterError::None ) {
+            return ret;
+        }
     }
+    return ret;
 }
 
 void FMP4FrameWriter::SetClipAvailabeCallback(ICvrClipAvailableCallback* clipAvailabecallback) {

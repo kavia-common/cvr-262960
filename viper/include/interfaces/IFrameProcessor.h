@@ -25,12 +25,17 @@
 #include "common.h"
 #include "ICvrUploadStatusCallback.h"
 
+enum class FrameProcessingError {
+    None,
+    InvalidFrame,
+};
+
 // Interface for frame processing
 class IFrameProcessor {
 public:
     virtual ~IFrameProcessor() = default;
     virtual void InitFrameProcessor(const frameConfig& frameConfig) = 0;
-    virtual void ProcessFrame(const EncodedFrame&& frame) = 0;
+    virtual FrameProcessingError ProcessFrame(const EncodedFrame&& frame) = 0;
     virtual void toggleAudio(audioStatus val) = 0;
     virtual void updateFrameProcessorConfig(const _InitConfig& initConfig) = 0;
 

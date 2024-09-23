@@ -64,8 +64,15 @@ void FMP4FrameProcessor::updateFrameProcessorConfig(const _InitConfig& initConfi
     isConfigUpdated = true;
 }
 
-void FMP4FrameProcessor::ProcessFrame(const EncodedFrame&& encodedFrame)  {
-    m_frameWriter->writeFrameToContainer(std::move(encodedFrame));
+FrameProcessingError FMP4FrameProcessor::ProcessFrame(const EncodedFrame&& encodedFrame)  {
+    FrameProcessingError ret = FrameProcessingError::None;
+    FrameWriterError frameWriterError = FrameWriterError::None;
+    frameWriterError = m_frameWriter->writeFrameToContainer(std::move(encodedFrame));
+    if (frameWriterError != FrameWriterError::None) {
+        RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Error writing frame to container %d \n", __FUNCTION__, __LINE__, frameWriterError);
+        ret = FrameProcessingError::InvalidFrame;
+    }
+    return ret;
 }
 
 void FMP4FrameProcessor::onClipAvailable(const std::string& cvrRecName) {

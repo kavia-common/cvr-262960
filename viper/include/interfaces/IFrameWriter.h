@@ -24,12 +24,24 @@
 #include "common.h"
 #include "ICvrClipAvailableCallback.h"
 
+enum class FrameWriterError {
+    None,
+    InvalidFrame,
+    AVOFCMemoryError,
+    AVAudioFilterNotFoundError,
+    AVAudioFilterAllocationError,
+    AVAudioFilterSendError,
+    AVFileOpenError,
+    AVHeaderWriteError,
+    Unknown
+};
+
 // Interface for writing frames to a container
 class IFrameWriter {
 public:
     virtual ~IFrameWriter() = default;
     virtual void initWriter( const frameConfig& frameConfig ) = 0;
-    virtual void writeFrameToContainer( const EncodedFrame&& encodedFrame ) = 0;
+    virtual FrameWriterError writeFrameToContainer( const EncodedFrame&& encodedFrame ) = 0;
     virtual void toggleAudio(audioStatus val) = 0;
 
     //callback api's

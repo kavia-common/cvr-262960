@@ -946,23 +946,29 @@ void KVSFrameProcessor::toggleAudio(audioStatus val) {
     }
 }
 
-void KVSFrameProcessor::ProcessFrame(const EncodedFrame &&encodedFrame) {
+FrameProcessingError KVSFrameProcessor::ProcessFrame(const EncodedFrame &&encodedFrame) {
     RDK_LOG(RDK_LOG_TRACE1, "LOG.RDK.CVR", "%s(%d): KVSFrameProcessor::ProcessFrame \n", __FUNCTION__,__LINE__);
+    FrameProcessingError ret = FrameProcessingError::None;
     FRAME_FLAGS kinesis_video_flags = FRAME_FLAG_NONE;
     static int single_clip_size = 0;
     static int frame_dropped_count = 0;
     static int frame_dropped_flag = 0;
+    static int streamerror_frame_dropped_count = 0;
     std::chrono::nanoseconds frametimestamp_nano;
     int track_id = 1;
     std::chrono::system_clock::time_point time_now;
     uint64_t fts;
     uint64_t ftsmillis;
-    int retstatus = 0;
     size_t buffer_size = 0;
 
     if (!m_data.stream_created) {
-        RDK_LOG(RDK_LOG_INFO, "LOG.RDK.CVR", "%s(%d): stream is not ready to process frames \n", __FUNCTION__, __LINE__);
-        return;
+        streamerror_frame_dropped_count++;
+        if ((streamerror_frame_dropped_count % 60) == 0) {
+            RDK_LOG(RDK_LOG_DEBUG, "LOG.RDK.CVR", "%s(%d): stream is not ready to process frames \n", __FUNCTION__, __LINE__);
+        }
+        return FrameProcessingError::InvalidFrame;
+    } else {
+        streamerror_frame_dropped_count = 0;
     }
 
     if ( encodedFrame.frameType != VideoAudioframeType::VIDEO_EOF ) {
@@ -1087,7 +1093,7 @@ void KVSFrameProcessor::ProcessFrame(const EncodedFrame &&encodedFrame) {
             bool status = reset_stream();
             if (false == status) {
                 RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): Error in resetting stream : stream recreation will happen\n", __FUNCTION__, __LINE__);
-                return 1;
+                createkvsstream(true);
             }
         }
     } else {
@@ -1110,7 +1116,7 @@ void KVSFrameProcessor::ProcessFrame(const EncodedFrame &&encodedFrame) {
                         __FUNCTION__, __LINE__, frame_dropped_count, encodedFrame.clipName.c_str(), encodedFrame.frameType);
             }
             frame_dropped_count++;
-            retstatus = -1;
+            ret = FrameProcessingError::InvalidFrame;
         } else {
             frame_dropped_count = 0;
         }
@@ -1127,5 +1133,5 @@ void KVSFrameProcessor::ProcessFrame(const EncodedFrame &&encodedFrame) {
             frame_dropped_flag = 1;
         }
     }
-    return retstatus;
+    return ret;
 }
