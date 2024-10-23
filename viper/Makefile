@@ -59,6 +59,7 @@ CFLAGS  += -I$(RDK_PROJECT_ROOT_PATH)/cvr/viper/include
 CFLAGS  += -I$(RDK_PROJECT_ROOT_PATH)/cvr/viper/include/interfaces
 CFLAGS  += -I$(RDK_PROJECT_ROOT_PATH)/cvr/viper/include/FMP4
 CFLAGS  += -I$(RDK_PROJECT_ROOT_PATH)/cvr/viper/include/KVS
+CFLAGS  += -I$(RDK_PROJECT_ROOT_PATH)/opensource/src/FFmpeg
 CFLAGS  += -DRTMSG
 CFLAGS  += -g -std=c++17
 CFLAGS  += -Wno-error
