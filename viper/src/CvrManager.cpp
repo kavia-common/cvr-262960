@@ -56,11 +56,11 @@ CvrManager::CvrManager( const _InitConfig initConfig) :
             m_iscvrenabled(0),
             m_iskvsenabled(0),
             m_isviperenabled(0) {
-        if(m_initConfig._isAudioEnabled) {
-            m_audioStatus = audioStatus::AUDIO_ENABLED;
-        } else {
-            m_audioStatus = audioStatus::AUDIO_DISABLED;
-        }
+    if(m_initConfig._isAudioEnabled) {
+        m_audioStatus = audioStatus::AUDIO_ENABLED;
+    } else {
+        m_audioStatus = audioStatus::AUDIO_DISABLED;
+    }
 }
 
 /** @description: cvr conf read api
@@ -351,33 +351,42 @@ void CvrManager::Start() {
             } else {
                 RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Reload Cloud Recorder Info is unsuccessful, enable=%d!\n", __FUNCTION__, __LINE__,m_iscvrenabled);
             }
-            int32_t prevviperstatus = m_isviperenabled;
+            
             //read viper configuration
-            rdkv_ret = read_viper_config(&m_viperCloudRecorderInfo);
-            if( 0 == rdkv_ret ) {
-                RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Reload viper conf is successful!\n", __FUNCTION__, __LINE__);
-                if ( m_isviperenabled != prevviperstatus ) {
-                    RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): closing cvr as viper status changed from %d to %d !\n", __FUNCTION__, __LINE__,prevviperstatus, m_isviperenabled);
-                    exit(1);
+            if (m_iscvrenabled) {
+                int32_t prevviperstatus = m_isviperenabled;
+                rdkv_ret = read_viper_config(&m_viperCloudRecorderInfo);
+                if( 0 == rdkv_ret ) {
+                    RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): Reload viper conf is successful!\n", __FUNCTION__, __LINE__);
+                    if ( m_isviperenabled != prevviperstatus ) {
+                        RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): closing cvr as viper status changed from %d to %d !\n", __FUNCTION__, __LINE__,prevviperstatus, m_isviperenabled);
+                        std::ofstream flagFile(CVR_TYPECHANGE_FLAG);
+                        if (flagFile.is_open()) {
+                            flagFile << "";
+                            if (flagFile.fail()) {
+                                RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Failed to write to viper flag !\n", __FUNCTION__, __LINE__);
+                            }
+                            flagFile.close();
+                            if (flagFile.fail()) {
+                                RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Failed to close viper flag !\n", __FUNCTION__, __LINE__);
+                            }
+                            RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d): CVR type change flag was enabled !\n", __FUNCTION__, __LINE__);
+                        } else {
+                            RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Failed to open viper flag for writing!\n", __FUNCTION__, __LINE__);
+                        }
+                    }
+                    if(m_isviperenabled) {
+                        RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d):  prevviperstatus : %d and  m_isviperenabled : %d !\n", __FUNCTION__, __LINE__,prevviperstatus, m_isviperenabled);
+                        m_frameProcessor->updateFrameProcessorConfig(m_initConfig);
+                    }
+                } else {
+                    RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Reload viper conf failed!\n", __FUNCTION__, __LINE__);
                 }
-                if(m_isviperenabled) {
-                    RDK_LOG( RDK_LOG_INFO,"LOG.RDK.CVR","%s(%d):  prevviperstatus : %d and  m_isviperenabled : %d !\n", __FUNCTION__, __LINE__,prevviperstatus, m_isviperenabled);
-                    m_frameProcessor->updateFrameProcessorConfig(m_initConfig);
-                }
-            } else {
-                RDK_LOG( RDK_LOG_ERROR,"LOG.RDK.CVR","%s(%d): Reload viper conf failed!\n", __FUNCTION__, __LINE__);
             }
             m_reloadCVRFlag = 0;
         }
-
         //check if audio was enabled
         IsUserAudioStatusChanged();
-
-        // CVR not enabled
-        if (m_iscvrenabled == 0) {
-            std::this_thread::sleep_for(std::chrono::seconds(1));
-            break;
-        } 
         std::this_thread::sleep_for(std::chrono::seconds(5));
     }
 }
@@ -483,31 +492,23 @@ void CvrManager::on_message_smt_TN(rtMessageHeader const* hdr, uint8_t const* bu
 
 void CvrManager::on_message_cvrconf(rtMessageHeader const* hdr, uint8_t const* buff, uint32_t n, void* closure)
 {
-	char const*  status = NULL;
-	char const*  config = NULL;
-
-	rtConnection con = (rtConnection) closure;
-
-	rtMessage req;
-	rtMessage_FromBytes(&req, buff, n);
-
-	char* tempbuff = NULL;
-	uint32_t buff_length = 0;
-
-	rtMessage_ToString(req, &tempbuff, &buff_length);
-	rtLog_Debug("Req : %.*s", buff_length, tempbuff);
-	free(tempbuff);
-
-	rtMessage_GetString(req, "status", &status);
-	rtMessage_GetString(req, "config", &config);
-
-	RDK_LOG(RDK_LOG_INFO,"LOG.RDK.CVR","(%s):%d status:%s, config:%s\n", __FUNCTION__, __LINE__, status,config);
-
-	if( (!strcmp(status, "refresh")) && ( (!strcmp(config, VIPER_CONFIG_FILE)) || (!strcmp(config, CLOUDRECORDER_CONFIG_FILE)) ) ) {
-            m_reloadCVRFlag = 1;
-	}
-
-	rtMessage_Release(req);
+    char const*  status = NULL;
+    char const*  config = NULL;
+    rtConnection con = (rtConnection) closure;
+    rtMessage req;
+    rtMessage_FromBytes(&req, buff, n);
+    char* tempbuff = NULL;
+    uint32_t buff_length = 0;
+    rtMessage_ToString(req, &tempbuff, &buff_length);
+    rtLog_Debug("Req : %.*s", buff_length, tempbuff);
+    free(tempbuff);
+    rtMessage_GetString(req, "status", &status);
+    rtMessage_GetString(req, "config", &config);
+    RDK_LOG(RDK_LOG_INFO,"LOG.RDK.CVR","(%s):%d status:%s, config:%s\n", __FUNCTION__, __LINE__, status,config);
+    if( (!strcmp(status, "refresh")) && ( (!strcmp(config, VIPER_CONFIG_FILE)) || (!strcmp(config, CLOUDRECORDER_CONFIG_FILE)) ) ) {
+        m_reloadCVRFlag = 1;
+    }
+    rtMessage_Release(req);
 }
 
 void CvrManager::notify_smt_TN_uploadStatus(ClipUploadStatus status, const char* upload_fname) {
@@ -547,11 +548,11 @@ void CvrManager::notify_smt_TN_clipStatus(ClipStatus status, const char* clip_na
 
 void CvrManager::signal_handler(int s) {
     if (SIGUSR1 == s) {
-	    m_reloadCVRFlag = 1;
+        m_reloadCVRFlag = 1;
     } else if( SIGTERM == s) {
         m_termFlag = 1;
     } else if (SIGINT == s) {
-	    m_termFlag = 1;
+        m_termFlag = 1;
     }
 }
 

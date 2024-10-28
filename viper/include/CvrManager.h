@@ -46,6 +46,7 @@ extern "C"
 #include "RFCCommon.h"
 
 constexpr char XFINITY_POLLING_SEQ_FILE[] = "/tmp/.xfinity_polling_sequence";
+constexpr char CVR_TYPECHANGE_FLAG[] = "/tmp/.cvr_typechange_flag";
 constexpr uint8_t XFINITY_POLLING_CONFIG_TIMEOUT = 90;
 
 enum class ClipUploadStatus : int32_t {
