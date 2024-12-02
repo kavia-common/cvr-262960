@@ -387,11 +387,6 @@ void CvrManager::Start() {
         }
         //check if audio was enabled
         IsUserAudioStatusChanged();
-        // CVR not enabled
-        if (m_iscvrenabled == 0) {
-            std::this_thread::sleep_for(std::chrono::seconds(1));
-            break;
-        }
         std::this_thread::sleep_for(std::chrono::seconds(5));
     }
 }
