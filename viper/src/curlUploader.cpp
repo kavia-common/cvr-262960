@@ -65,7 +65,7 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
 
     int32_t retryCount = 0;
     const int32_t MAX_RETRY_COUNT = 2;
-    CURLcode res = CURLE_OK;
+    CURLcode res = CURLE_FAILED_INIT;
 
     do {
         // Clean up the existing handle if retrying
@@ -74,7 +74,7 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
             m_curlHandle = curl_easy_init(); // Reinitialize the handle
             if (!m_curlHandle) {
                 RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): Failed to reinitialize m_curlHandle on retry %d\n", __FUNCTION__, __LINE__, retryCount);
-                return status; // Abort if handle cannot be reinitialized
+                break; // Abort if handle cannot be reinitialized
             }
         }
 
@@ -85,7 +85,7 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
         headerlist = curl_slist_append(headerlist, buf);
         if (!headerlist) {
             RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): Failed to create header list\n", __FUNCTION__, __LINE__);
-            return status;
+            break;
         }
 
         /* Add auth header */
@@ -93,7 +93,7 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
         if (!headerlist) {
             RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): Error in adding auth header\n", __FUNCTION__, __LINE__);
             curl_slist_free_all(headerlist);
-            return status;
+            break;
         }
 
         // Initialize MIME form
@@ -101,7 +101,7 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
         if (!mime) {
             RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): Failed to initialize MIME\n", __FUNCTION__, __LINE__);
             curl_slist_free_all(headerlist);
-            return status;
+            break;
         }
 
         curl_mimepart *part = curl_mime_addpart(mime);
@@ -109,7 +109,7 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
             RDK_LOG(RDK_LOG_ERROR, "LOG.RDK.CVR", "%s(%d): Failed to add MIME part\n", __FUNCTION__, __LINE__);
             curl_mime_free(mime);
             curl_slist_free_all(headerlist);
-            return status;
+            break;
         }
         curl_mime_name(part, "file");
         curl_mime_filedata(part, fileName.c_str());
@@ -129,6 +129,10 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
 
         // Perform the CURL request
         res = curl_easy_perform(m_curlHandle);
+        // Cleanup MIME and headers immediately after each attempt i.e. both success & failure
+        curl_mime_free(mime);
+        curl_slist_free_all(headerlist);
+
         if (res != CURLE_OK) {
             retryCount++;
             if (retryCount == MAX_RETRY_COUNT-1) {
@@ -151,10 +155,6 @@ uploadStatus curlUploader::uploadFile(const std::string& fileName) {
                 res = CURLE_FAILED_INIT;
             }
         }
-
-        // Cleanup MIME and headers after each attempt
-        curl_mime_free(mime);
-        curl_slist_free_all(headerlist);
 
     } while (res != CURLE_OK && retryCount < MAX_RETRY_COUNT);
 
